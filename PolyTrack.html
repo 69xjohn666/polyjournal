@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polymarket Pro Tracker Final</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #121212;
+            --accent-main: #00ffc8;   /* Neon Cyan */
+            --text-white: #ffffff;
+            --border-color: #333333;
+            --win-color: #00ffc8;
+            --loss-color: #ff3333;
+            --pending-color: #ffaa00;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-white);
+            font-family: 'Inter', sans-serif;
+        }
+
+        h1, h2, h3, h4, h5, h6, .navbar-brand, th {
+            font-family: 'Oswald', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- CARD STYLING --- */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+            box-shadow: 0 4px 10px rgba(0,255,200, 0.05);
+        }
+
+        .card-header {
+            background-color: #1a1a1a;
+            border-bottom: 2px solid var(--accent-main);
+            color: var(--accent-main);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* --- STATS BOX --- */
+        .stat-label {
+            color: var(--accent-main);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: block;
+        }
+        
+        .stat-value {
+            color: white;
+            font-size: 2rem;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+        }
+
+        /* --- TABLE STYLING (FIXED CONTRAST) --- */
+        .table {
+            --bs-table-bg: transparent;
+            margin-bottom: 0;
+        }
+        
+        thead th {
+            background-color: #222 !important;
+            color: var(--accent-main) !important;
+            border-bottom: 2px solid var(--border-color);
+            padding: 12px;
+            font-size: 0.9rem;
+        }
+        
+        /* Maksa teks tabel jadi putih terang */
+        tbody td {
+            color: #ffffff !important; 
+            border-color: #333 !important;
+            vertical-align: middle;
+            padding: 12px;
+            font-size: 0.95rem;
+            font-weight: 500; /* Agak tebal biar jelas */
+        }
+
+        /* Fix hover biar gak gelap */
+        .table-hover tbody tr:hover td {
+            color: #ffffff !important;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        
+        .text-muted {
+            color: #aaaaaa !important; /* Muted yang lebih terang */
+        }
+
+        /* --- CHECKLIST TOGGLE BTN --- */
+        .btn-status {
+            width: 100%;
+            text-align: left;
+            border: 1px solid #444;
+            background: #000;
+            color: #888;
+            padding: 8px 12px;
+            transition: all 0.2s;
+            font-weight: bold;
+            font-family: 'Oswald', sans-serif;
+            cursor: pointer;
+        }
+        
+        .status-done {
+            background: rgba(0, 255, 200, 0.15);
+            border-color: var(--accent-main);
+            color: var(--accent-main);
+        }
+        
+        .status-pending {
+            background: rgba(255, 170, 0, 0.1);
+            border-color: var(--pending-color);
+            color: var(--pending-color);
+        }
+
+        /* --- INPUTS --- */
+        .form-control, .form-select {
+            background-color: #000 !important;
+            border: 1px solid #555 !important;
+            color: white !important;
+            border-radius: 0;
+        }
+        .form-control:focus {
+            border-color: var(--accent-main) !important;
+            box-shadow: 0 0 5px rgba(0, 255, 200, 0.5);
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background-color: var(--accent-main);
+            color: black;
+            font-weight: bold;
+            border: none;
+            border-radius: 0;
+        }
+        .btn-primary:hover { background-color: white; color: black; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-dark border-bottom border-secondary py-3" style="background-color: #000;">
+    <div class="container">
+        <a class="navbar-brand" href="#">
+            <i class="fa-solid fa-futbol" style="color:var(--accent-main)"></i> 
+            JOHN'S <span style="color:var(--accent-main)">BET JOURNAL</span>
+        </a>
+        <div>
+            <button class="btn btn-outline-light btn-sm me-2" onclick="exportData()"><i class="fa-solid fa-download"></i> Backup</button>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#entryModal">
+                <i class="fa-solid fa-plus"></i> NEW PREDICTION
+            </button>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-4">
+
+    <!-- STATS DASHBOARD -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card p-3 text-center h-100">
+                <span class="stat-label">WIN RATE</span>
+                <div class="stat-value" id="winRate">0%</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card p-3 text-center h-100">
+                <span class="stat-label">NET PROFIT</span>
+                <div class="stat-value" id="totalPnL" style="color: #fff;">$0.00</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card p-3 text-center h-100">
+                <span class="stat-label">ACTIVE BETS</span>
+                <div class="stat-value" id="activeBetsCount">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card p-3 text-center h-100">
+                <span class="stat-label">TODAY'S DATE</span>
+                <div class="stat-value" style="font-size: 1.2rem; margin-top: 10px;" id="todayHeaderDate">-</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTENT GRID -->
+    <div class="row">
+        
+        <!-- LEFT COLUMN: ACTIVE & HISTORY -->
+        <div class="col-lg-8">
+            <!-- ACTIVE TABLE -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fa-solid fa-bolt me-2"></i> ACTIVE POSITIONS
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date/League</th>
+                                <th>Match</th>
+                                <th>Entry ($)</th>
+                                <th>Stats</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activeTableBody">
+                            <!-- JS Injects Here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- HISTORY TABLE -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fa-solid fa-clock-rotate-left me-2"></i> HISTORY LOG
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Match</th>
+                                <th>Result</th>
+                                <th>PnL</th>
+                                <th>Menu</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody">
+                            <!-- JS Injects Here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LEAGUE CHECKLIST MASTER (MANUAL) -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark border-warning d-flex justify-content-between align-items-center">
+                    <span><i class="fa-solid fa-list-check me-2"></i> DAILY GRIND</span>
+                    <button class="btn btn-dark btn-sm py-0" style="font-size:0.7rem;" onclick="resetChecklist()">RESET ALL</button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th style="color: #000 !important; background: #ffc107 !important; width: 60%;">STATUS (CLICK TO TOGGLE)</th>
+                                    <th style="color: #000 !important; background: #ffc107 !important; width: 40%;">NEXT PLAN</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leagueChecklistBody">
+                                <!-- Checklist JS Logic Here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- End Row -->
+
+</div>
+
+<!-- MODAL: ADD ENTRY -->
+<div class="modal fade" id="entryModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:#111; border:1px solid var(--accent-main);">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-white">NEW ENTRY</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="entryForm">
+                    <div class="mb-3">
+                        <label class="form-label">LEAGUE</label>
+                        <select class="form-select" id="league" required>
+                            <option value="" disabled selected>Select League...</option>
+                            <option value="EPL">EPL</option>
+                            <option value="La Liga">La Liga</option>
+                            <option value="Bundesliga">Bundesliga</option>
+                            <option value="Ligue 1">Ligue 1</option>
+                            <option value="Serie A">Serie A</option>
+                            <option value="Eredivisie">Eredivisie</option>
+                            <option value="Primeira Liga">Primeira Liga</option>
+                            <option value="Coupe de France">Coupe de France</option>
+                            <option value="Saudi Pro League">Saudi Pro League</option>
+                            <option value="AFCON">AFCON</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">DATE</label>
+                            <input type="date" class="form-control" id="matchDate" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">MATCH</label>
+                            <input type="text" class="form-control" id="matchName" placeholder="vs" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label">PRICE (¢)</label>
+                            <input type="number" class="form-control" id="entryPrice" step="0.1" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">SIZE ($)</label>
+                            <input type="number" class="form-control" id="sizeUsd" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">CONV (1-10)</label>
+                            <input type="number" class="form-control" id="conviction" min="1" max="10" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">MY PROB (%)</label>
+                        <input type="number" class="form-control" id="myProb" placeholder="e.g. 75">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ANALYSIS / THESIS</label>
+                        <textarea class="form-control" id="analysis" rows="2"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">SAVE PREDICTION</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: CLOSE POSITION -->
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:#111; border:1px solid var(--accent-main);">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title text-white">CLOSE POSITION</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="reviewId">
+                <div class="mb-3">
+                    <label class="form-label">OUTCOME</label>
+                    <select class="form-select" id="outcome">
+                        <option value="WIN">WIN</option>
+                        <option value="LOSS">LOSS</option>
+                        <option value="VOID">VOID</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">REALIZED PnL ($)</label>
+                    <input type="number" class="form-control" id="finalPnl" step="any">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">LESSONS LEARNED</label>
+                    <textarea class="form-control" id="lessons" rows="3"></textarea>
+                </div>
+                <button type="button" class="btn btn-primary w-100" onclick="saveReview()">CONFIRM CLOSE</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // --- STATE MANAGEMENT ---
+    let bets = JSON.parse(localStorage.getItem('polyBetsFinal')) || [];
+    // Data Checklist sekarang simpan Status DAN Tanggal
+    // Format: { "EPL": { status: "DONE", nextDate: "2024-12-30" }, ... }
+    let leagueData = JSON.parse(localStorage.getItem('polyLeagueData')) || {};
+    
+    const leaguesList = [
+        "EPL", "La Liga", "Bundesliga", "Ligue 1", "Serie A", 
+        "Eredivisie", "Primeira Liga", "Coupe de France", 
+        "Saudi Pro League", "AFCON"
+    ];
+
+    // --- INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        setLocalTodayDate();
+        renderAll();
+    });
+
+    function getLocalTodayStr() {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    function setLocalTodayDate() {
+        const todayStr = getLocalTodayStr();
+        document.getElementById('matchDate').value = todayStr;
+        const options = { weekday: 'long', day: 'numeric', month: 'short' };
+        document.getElementById('todayHeaderDate').innerText = new Date().toLocaleDateString('id-ID', options);
+    }
+
+    // --- RENDER FUNCTIONS ---
+    function renderAll() {
+        renderTables();
+        updateStats();
+        renderChecklist();
+    }
+
+    // --- MANUAL CHECKLIST LOGIC ---
+    function renderChecklist() {
+        const tbody = document.getElementById('leagueChecklistBody');
+        tbody.innerHTML = '';
+        
+        leaguesList.forEach(league => {
+            // Ambil data saved atau default
+            const data = leagueData[league] || { status: 'PENDING', nextDate: '' };
+            const isDone = data.status === 'DONE';
+            
+            // Tampilan Tombol
+            const btnClass = isDone ? 'status-done' : 'status-pending';
+            const icon = isDone ? '<i class="fa-solid fa-check-circle me-1"></i> DONE' : '<i class="fa-regular fa-circle me-1"></i> PENDING';
+
+            tbody.innerHTML += `
+                <tr>
+                    <td class="p-1">
+                        <button class="btn-status ${btnClass}" onclick="toggleStatus('${league}')">
+                            <small class="d-block text-white" style="font-size:0.75rem;">${league}</small>
+                            ${icon}
+                        </button>
+                    </td>
+                    <td class="p-1">
+                        <input type="date" class="form-control form-control-sm" 
+                            style="border:1px solid #333; font-size: 0.8rem;"
+                            value="${data.nextDate}" 
+                            onchange="saveNextDate('${league}', this.value)">
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function toggleStatus(league) {
+        // Init kalau belum ada
+        if (!leagueData[league]) leagueData[league] = { status: 'PENDING', nextDate: '' };
+        
+        // Toggle Logic
+        leagueData[league].status = leagueData[league].status === 'DONE' ? 'PENDING' : 'DONE';
+        
+        saveLeagueData();
+        renderChecklist();
+    }
+
+    function saveNextDate(league, dateVal) {
+        if (!leagueData[league]) leagueData[league] = { status: 'PENDING', nextDate: '' };
+        leagueData[league].nextDate = dateVal;
+        saveLeagueData();
+    }
+    
+    function resetChecklist() {
+        if(confirm("Reset all daily checklist statuses to PENDING?")) {
+            leaguesList.forEach(l => {
+                if (leagueData[l]) leagueData[l].status = 'PENDING';
+            });
+            saveLeagueData();
+            renderChecklist();
+        }
+    }
+
+    function saveLeagueData() {
+        localStorage.setItem('polyLeagueData', JSON.stringify(leagueData));
+    }
+
+    // --- TABLE RENDER (HIGH CONTRAST) ---
+    function renderTables() {
+        const activeBody = document.getElementById('activeTableBody');
+        const historyBody = document.getElementById('historyTableBody');
+        activeBody.innerHTML = '';
+        historyBody.innerHTML = '';
+
+        bets.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        bets.forEach(bet => {
+            if (bet.status === 'OPEN') {
+                activeBody.innerHTML += `
+                    <tr>
+                        <td>
+                            <span style="color:var(--accent-main); font-weight:bold;">${bet.date}</span><br>
+                            <span class="text-muted" style="color:#bbb !important;">${bet.league}</span>
+                        </td>
+                        <td><strong class="text-white" style="font-size:1.05rem;">${bet.match}</strong></td>
+                        <td>$${bet.size} <small class="text-muted" style="color:#bbb !important;">(@ ${bet.entryPrice}¢)</small></td>
+                        <td>
+                            <small class="d-block">Prob: <span class="text-white fw-bold">${bet.myProb}%</span></small>
+                            <small style="color:#bbb;">Conv: ${bet.conviction}/10</small>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-success" onclick="openReview(${bet.id})">Close</button>
+                            <button class="btn btn-sm btn-link text-danger" onclick="deleteBet(${bet.id})"><i class="fa-solid fa-xmark"></i></button>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                const isWin = bet.outcome === 'WIN';
+                const pnlColor = bet.pnl > 0 ? 'var(--win-color)' : (bet.pnl < 0 ? 'var(--loss-color)' : 'white');
+                
+                historyBody.innerHTML += `
+                    <tr>
+                        <td><small>${bet.date}</small></td>
+                        <td>${bet.match}</td>
+                        <td>
+                            <span class="badge ${isWin ? 'bg-success' : 'bg-danger'}">${bet.outcome}</span>
+                        </td>
+                        <td style="color:${pnlColor}; font-weight:bold;">$${bet.pnl}</td>
+                        <td>
+                             <button class="btn btn-sm btn-link" style="color:#888;" onclick="deleteBet(${bet.id})"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }
+        });
+    }
+
+    function updateStats() {
+        const closed = bets.filter(b => b.status === 'CLOSED');
+        const wins = closed.filter(b => b.outcome === 'WIN').length;
+        const totalPnl = closed.reduce((sum, b) => sum + (b.pnl || 0), 0);
+        const winRate = closed.length > 0 ? ((wins / closed.length) * 100).toFixed(0) : 0;
+
+        document.getElementById('winRate').innerText = winRate + '%';
+        document.getElementById('winRate').style.color = winRate >= 50 ? 'var(--win-color)' : 'var(--loss-color)';
+        
+        document.getElementById('totalPnL').innerText = (totalPnl >= 0 ? '+' : '') + '$' + totalPnl.toFixed(2);
+        document.getElementById('totalPnL').style.color = totalPnl >= 0 ? 'var(--win-color)' : 'var(--loss-color)';
+        
+        document.getElementById('activeBetsCount').innerText = bets.filter(b => b.status === 'OPEN').length;
+    }
+
+    // --- FORM HANDLERS ---
+    document.getElementById('entryForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newBet = {
+            id: Date.now(),
+            date: document.getElementById('matchDate').value,
+            league: document.getElementById('league').value,
+            match: document.getElementById('matchName').value,
+            conviction: document.getElementById('conviction').value,
+            entryPrice: document.getElementById('entryPrice').value,
+            size: document.getElementById('sizeUsd').value,
+            myProb: document.getElementById('myProb').value || '-',
+            analysis: document.getElementById('analysis').value,
+            status: 'OPEN',
+            outcome: null, pnl: 0, review: {}
+        };
+        
+        bets.push(newBet);
+        localStorage.setItem('polyBetsFinal', JSON.stringify(bets));
+        
+        bootstrap.Modal.getInstance(document.getElementById('entryModal')).hide();
+        document.getElementById('entryForm').reset();
+        setLocalTodayDate();
+        renderAll();
+    });
+
+    function openReview(id) {
+        const bet = bets.find(b => b.id === id);
+        document.getElementById('reviewId').value = bet.id;
+        new bootstrap.Modal(document.getElementById('reviewModal')).show();
+    }
+
+    function saveReview() {
+        const id = parseInt(document.getElementById('reviewId').value);
+        const bet = bets.find(b => b.id === id);
+        
+        bet.status = 'CLOSED';
+        bet.outcome = document.getElementById('outcome').value;
+        bet.pnl = parseFloat(document.getElementById('finalPnl').value);
+        bet.review = { lessons: document.getElementById('lessons').value };
+        
+        localStorage.setItem('polyBetsFinal', JSON.stringify(bets));
+        bootstrap.Modal.getInstance(document.getElementById('reviewModal')).hide();
+        renderAll();
+    }
+
+    function deleteBet(id) {
+        if(confirm('Delete this record?')) {
+            bets = bets.filter(b => b.id !== id);
+            localStorage.setItem('polyBetsFinal', JSON.stringify(bets));
+            renderAll();
+        }
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({bets, leagueData}));
+        const node = document.createElement('a');
+        node.setAttribute("href", dataStr);
+        node.setAttribute("download", `johns_bet_journal_final.json`);
+        document.body.appendChild(node);
+        node.click();
+        node.remove();
+    }
+</script>
+</body>
+</html>
